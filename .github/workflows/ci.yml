@@ -1,0 +1,42 @@
+name: ML CI/CD Pipeline
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.10"
+
+    - name: Install Dependencies
+      run: |
+        pip install -r requirements.txt
+
+    - name: Test Model Import
+      run: |
+        python -c "from venum_1 import full_similarity; print('Model Import OK')"
+
+    - name: Build Docker Image
+      run: |
+        docker build -t venum-model .
+
+    - name: Run Docker Container
+      run: |
+        docker run -d -p 8000:7860 venum-model
+        sleep 15
+
+    - name: Health Check API
+      run: |
+        curl http://localhost:8000/health
+
+    - name: Stop Container
+      run: docker ps -q | xargs -r docker stop
